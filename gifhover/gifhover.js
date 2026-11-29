@@ -1,3 +1,9 @@
+/**
+ * gifhover: freezes images with the class "gifhover-freeze" and only shows
+ * the animated original while the pointer hovers over the image.
+ * Images with the class "gifhover-apng" are checked for the APNG animation
+ * chunk first and only frozen when they are really animated.
+ */
 (function () {
 	'use strict';
 
@@ -27,6 +33,12 @@
 	}
 
 	function freeze(img) {
+		// custom emojis keep playing inline, they never get frozen or badged
+		if (img.closest('.emoji')) {
+			img.classList.remove(FREEZE_CLASS);
+			return;
+		}
+
 		if (img.dataset.gifhover === 'done' || img.dataset.gifhover === 'pending') {
 			return;
 		}
@@ -47,6 +59,7 @@
 				canvas.height = img.naturalHeight;
 				canvas.getContext('2d').drawImage(img, 0, 0);
 			} catch (e) {
+				// cross-origin image, keep it as it is
 				delete img.dataset.gifhover;
 				return;
 			}
@@ -54,6 +67,7 @@
 			var wrap = document.createElement('span');
 			wrap.className = WRAPPER_CLASS;
 
+			// in height-allocated figures the wrapper must not sit in the flow
 			if (img.closest('figure.img-allocated-height')) {
 				wrap.classList.add(ALLOCATED_CLASS);
 			}
@@ -82,6 +96,10 @@
 		}
 	}
 
+	/**
+	 * Scans PNG chunks for an "acTL" (APNG) chunk before the first "IDAT".
+	 * Returns true (animated), false (static) or null (need more bytes).
+	 */
 	function apngState(bytes) {
 		var signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 		for (var i = 0; i < 8; i++) {
@@ -136,6 +154,11 @@
 	}
 
 	async function checkApng(img) {
+		if (img.closest('.emoji')) {
+			img.classList.remove(APNG_CLASS);
+			return;
+		}
+
 		if (img.dataset.gifhoverApng === 'done') {
 			return;
 		}
