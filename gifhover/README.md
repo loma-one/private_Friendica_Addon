@@ -40,8 +40,10 @@ bin/console.php addon enable gifhover
   werden nicht erkannt.
 - PNG-Bilder werden nur eingefroren, wenn sie animiert sind (APNG); die
   Prüfung erfolgt im Browser über den `acTL`-Chunk der Datei.
-- Custom-Emojis (Misskey/Sharkey, `alt=":shortcode:"`) werden nicht
-  angefasst und laufen wie vom Core vorgesehen in Textgröße.
+- Custom-Emojis (Misskey/Sharkey, `alt=":shortcode:"`, `class="emoji"`
+  oder innerhalb eines `span.emoji`) und lokal eingebundene Emoji-Icons
+  (Addon "remoteemoji", `class="smiley"`) werden nicht angefasst, erhalten kein
+  "GIF"-Badge und laufen wie vorgesehen inline ab.
 - Friendica versioniert Addon-Stylesheets nicht individuell; nach einem
   Update den Browser-Cache leeren.
 
