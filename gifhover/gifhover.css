@@ -1,3 +1,6 @@
+/* gifhover: canvas shows the first frame, the animated img sits absolutely
+ * on top of it and is only visible while hovering. */
+
 .gifhover-wrap {
 	position: relative;
 	display: inline-block;
@@ -25,6 +28,7 @@
 	z-index: 2;
 }
 
+/* in height-allocated figures the wrapper fills the reserved area */
 figure.img-allocated-height .gifhover-wrap,
 .gifhover-wrap.gifhover-allocated {
 	position: absolute;
@@ -46,11 +50,12 @@ figure.img-allocated-height .gifhover-wrap .gifhover-canvas,
 	object-fit: contain;
 }
 
+/* "GIF" badge, hidden while playing; top left so it does not cover the ALT badge */
 .gifhover-wrap::after {
 	content: "GIF";
 	position: absolute;
-	right: 4px;
-	bottom: 4px;
+	left: 4px;
+	top: 4px;
 	padding: 1px 5px;
 	border-radius: 3px;
 	font-size: 10px;
@@ -65,6 +70,12 @@ figure.img-allocated-height .gifhover-wrap .gifhover-canvas,
 	display: none;
 }
 
+/* custom emojis never get a badge */
+.emoji .gifhover-wrap::after {
+	display: none;
+}
+
+/* keep the ALT badge and its description above the frozen frame */
 .alt-text-button {
 	z-index: 3;
 }
