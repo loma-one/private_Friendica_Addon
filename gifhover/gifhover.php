@@ -3,7 +3,7 @@
 /**
  * Name: GIF Hover Play
  * Description: Animated GIFs in postings only play when the mouse pointer hovers over the image
- * Version: 1.0
+ * Version: 1.1
  * Author: Matthias Ebers
  * Maintainer: Matthias Ebers <https://loma.ml>
  * Status: stable
@@ -65,6 +65,8 @@ function gifhover_markImages(&$html)
 	$ids = gifhover_getAnimatedIds($matches[0]);
 
 	foreach (array_unique($matches[0]) as $imageTag) {
+		// custom emojis (alt=":shortcode:") stay untouched, the core already
+		// forces them to text height and they are no media attachments
 		if (gifhover_isEmoji($imageTag)) {
 			continue;
 		}
@@ -140,7 +142,12 @@ function gifhover_sortId(array &$ids, array $row, string $source)
 
 function gifhover_isEmoji(string $imageTag)
 {
-	return (bool) preg_match('/\balt=":[^"]+:"/', $imageTag);
+	// custom emojis: alt or title contain a ":shortcode:"-like value
+	// (with colon); some renderers also set class="emoji" on the image.
+	// locally served emoji icons (addon "remoteemoji") carry the class
+	// "smiley" (e.g. "smiley remoteemoji-local") with a plain alt text
+	return (bool) preg_match('/\\b(?:alt|title)="?[^":\s]*:[^":\s]+:"?/', $imageTag)
+		|| (bool) preg_match('/\bclass="[^"]*\b(?:emoji|smiley)\b/', $imageTag);
 }
 
 /**
@@ -153,6 +160,7 @@ function gifhover_isEmoji(string $imageTag)
  */
 function gifhover_getImageClass(string $imageTag, array $ids)
 {
+	// direct .gif and .apng URLs
 	if (preg_match('/\.(?:gif|apng)\b/i', $imageTag)) {
 		return GIFHOVER_FREEZE_CLASS;
 	}
