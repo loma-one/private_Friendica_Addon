@@ -2,244 +2,275 @@
 /**
  * Name: RemoteEmoji Hybrid
  * Description: Combines a local emoji package with the dynamic integration of custom emojis via the standard API (https://instanz.tld/api/v1/custom_emojis).
- * Version: 1.9.3
+ * Version: 1.9.4
  * Author: Matthias Ebers
  */
 
+use Friendica\Content\Smilies;
+use Friendica\Core\Cache\Enum\Duration;
 use Friendica\Core\Hook;
+use Friendica\Core\Protocol;
 use Friendica\DI;
-use Friendica\Util\Network;
 
 function remoteemoji_install()
 {
-    Hook::register('smilie', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_smilies');
-    Hook::register('plugin_admin', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_addon_admin');
-    Hook::register('plugin_admin_post', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_addon_admin_post');
+	Hook::register('smilie', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_smilies');
+	Hook::register('put_item_in_cache', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_put_item_in_cache');
+	Hook::register('plugin_admin', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_addon_admin');
+	Hook::register('plugin_admin_post', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_addon_admin_post');
 }
 
 function remoteemoji_uninstall()
 {
-    Hook::unregister('smilie', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_smilies');
-    Hook::unregister('plugin_admin', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_addon_admin');
-    Hook::unregister('plugin_admin_post', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_addon_admin_post');
+	Hook::unregister('smilie', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_smilies');
+	Hook::unregister('put_item_in_cache', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_put_item_in_cache');
+	Hook::unregister('plugin_admin', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_addon_admin');
+	Hook::unregister('plugin_admin_post', 'addon/remoteemoji/remoteemoji.php', 'remoteemoji_addon_admin_post');
 }
 
-function remoteemoji_generate_pack()
+function remoteemoji_get_local_pack(): array
 {
-    $baseDir = __DIR__ . '/icons';
-    $jsonFile = __DIR__ . '/emoji_pack.json';
+	static $pack = null;
+	static $mtime = 0;
 
-    if (!is_dir($baseDir)) {
-        return ['error' => 'Der Ordner /icons existiert nicht. Bitte lege diesen im Addon-Verzeichnis an.'];
-    }
+	$jsonFile = __DIR__ . '/emoji_pack.json';
 
-    $allowedExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webm'];
-    $emojiPack = [];
+	if (!file_exists($jsonFile)) {
+		return [];
+	}
 
-    $directory = new RecursiveDirectoryIterator($baseDir, RecursiveDirectoryIterator::SKIP_DOTS);
-    $iterator = new RecursiveIteratorIterator($directory);
+	$current = filemtime($jsonFile);
+	if ($pack === null || $current !== $mtime) {
+		$data = json_decode(file_get_contents($jsonFile), true);
+		$pack = is_array($data) ? $data : [];
+		$mtime = $current;
+	}
 
-    foreach ($iterator as $file) {
-        if ($file->isFile()) {
-            $ext = strtolower($file->getExtension());
-            if (in_array($ext, $allowedExtensions)) {
-                $relativePath = 'icons/' . ltrim(str_replace($baseDir, '', $file->getPathname()), '/\\');
-                $relativePath = str_replace('\\', '/', $relativePath);
-
-                $filenameKey = $file->getBasename('.' . $file->getExtension());
-                $jsonKey = strtolower($filenameKey);
-
-                $emojiPack[$jsonKey] = [
-                    'shortname' => ':' . $filenameKey . ':',
-                    'filepath'  => $relativePath
-                ];
-            }
-        }
-    }
-
-    ksort($emojiPack);
-
-    if (file_put_contents($jsonFile, json_encode($emojiPack, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES))) {
-        return ['success' => count($emojiPack) . ' Emojis erfolgreich in die emoji_pack.json eingetragen.'];
-    }
-
-    return ['error' => 'Datei emoji_pack.json konnte nicht geschrieben werden. Bitte Schreibrechte prüfen.'];
-}
-
-function remoteemoji_addon_admin(&$o)
-{
-    $jsonFile = __DIR__ . '/emoji_pack.json';
-    $currentCount = 0;
-    if (file_exists($jsonFile)) {
-        $pack = json_decode(file_get_contents($jsonFile), true);
-        $currentCount = is_array($pack) ? count($pack) : 0;
-    }
-
-    $statusHtml = '';
-    if (!empty($_SESSION['remoteemoji_status_success'])) {
-        $statusHtml = '<div class="alert alert-success">' . htmlspecialchars($_SESSION['remoteemoji_status_success']) . '</div>';
-        unset($_SESSION['remoteemoji_status_success']);
-    } elseif (!empty($_SESSION['remoteemoji_status_error'])) {
-        $statusHtml = '<div class="alert alert-danger">' . htmlspecialchars($_SESSION['remoteemoji_status_error']) . '</div>';
-        unset($_SESSION['remoteemoji_status_error']);
-    }
-
-    $o = '
-        <div class="addon-admin-page">
-            <h3>RemoteEmoji Hybrid Einstellungen</h3>
-            ' . $statusHtml . '
-            <p>Mit diesem Addon kannst du lokale Emojis verwalten und dynamisch mit Remote-Instanzen synchronisieren.</p>
-
-            <div class="well">
-                <p>Aktuell in der <code>emoji_pack.json</code> registrierte Emojis: <strong>' . $currentCount . '</strong></p>
-                <p><strong>Anleitung:</strong> Lade neue Emoji-Dateien (.png, .jpg, .jpeg, .gif, .webm) per FTP/SSH in den Ordner <code>addon/remoteemoji/icons/</code> (Unterordner sind erlaubt). Klicke anschließend auf den Button unten, um die Index-Datei zu aktualisieren.</p>
-            </div>
-
-            <form action="' . DI::baseUrl() . '/admin/addons/remoteemoji" method="post">
-                <input type="submit" name="remoteemoji_rebuild" class="btn btn-primary" value="emoji_pack.json jetzt generieren / aktualisieren" />
-            </form>
-        </div>
-    ';
-}
-
-function remoteemoji_addon_admin_post()
-{
-    if (!empty($_POST['remoteemoji_rebuild'])) {
-        $result = remoteemoji_generate_pack();
-        if (isset($result['success'])) {
-            $_SESSION['remoteemoji_status_success'] = $result['success'];
-        } else {
-            $_SESSION['remoteemoji_status_error'] = $result['error'];
-        }
-    }
+	return $pack;
 }
 
 function remoteemoji_smilies(array &$b)
 {
-    static $local_cache = null;
-    $registered_shortnames = [];
+	$baseUrl = DI::baseUrl() . '/addon/remoteemoji/';
 
-    if ($local_cache === null) {
-        $jsonFile = __DIR__ . '/emoji_pack.json';
-        $local_cache = file_exists($jsonFile) ? (json_decode(file_get_contents($jsonFile), true) ?: []) : [];
-    }
+	foreach (remoteemoji_get_local_pack() as $emoji) {
+		if (empty($emoji['shortname']) || empty($emoji['filepath'])) {
+			continue;
+		}
 
-    $baseUrl = DI::baseUrl() . '/addon/remoteemoji/';
-    $local_img_style = 'display:inline-block !important;width:20px;height:20px;vertical-align:middle;object-fit:contain;border:0;margin-right:4px;';
+		$shortname = $emoji['shortname'];
+		$display   = htmlspecialchars(trim($shortname, ':'), ENT_QUOTES, 'UTF-8');
+		$imgUrl    = $baseUrl . htmlspecialchars($emoji['filepath'], ENT_QUOTES, 'UTF-8');
 
-    $isRenderingExistingPost = !empty($b['text']) && (!empty($b['item']) || !empty($b['item']['id']));
-    $isEditorMode = !$isRenderingExistingPost;
+		$b['texts'][] = $shortname;
+		$b['icons'][] = '<img class="smiley remoteemoji-local" '
+			. 'style="display:inline-block;width:20px;height:20px;vertical-align:middle;object-fit:contain;border:0;margin-right:4px;" '
+			. 'src="' . $imgUrl . '" alt="' . $display . '" title="' . $display . '" />';
+	}
+}
 
-    foreach ($local_cache as $emoji) {
-        if (empty($emoji['shortname']) || empty($emoji['filepath'])) {
-            continue;
-        }
+function remoteemoji_put_item_in_cache(array &$hook_data)
+{
+	if (empty($hook_data['item']['author-link'])) {
+		return;
+	}
 
-        $shortname = $emoji['shortname'];
-        $display_name = htmlspecialchars(trim($shortname, ':'), ENT_QUOTES, 'UTF-8');
-        $normalized_local_key = trim($shortname, ':');
+	if (!in_array($hook_data['item']['network'] ?? '', [Protocol::OSTATUS, Protocol::ACTIVITYPUB, Protocol::DFRN])) {
+		return;
+	}
 
-        $imgHtml = '<img class="smiley remoteemoji-local" style="' . $local_img_style . '" src="' . $baseUrl . $emoji['filepath'] . '" alt="' . $display_name . '" title="' . $display_name . '" />';
+	$emojis = remoteemoji_get_remote_emojis_for_author($hook_data['item']['author-link']);
+	if (empty($emojis['texts'])) {
+		return;
+	}
 
-        if ($isEditorMode) {
-            $b['texts'][] = $shortname;
-            $b['icons'][] = $imgHtml;
-        } else {
-            if (strpos($b['text'], $shortname) !== false) {
-                $tempToken = ':::RE_LOCAL_' . md5($shortname) . ':::';
+	// Mastodon liefert Custom Emojis als <img> inkl. Shortcode in alt/title.
+	// Deshalb nur in Textknoten ersetzen, nicht innerhalb von Tags.
+	$parts = preg_split('/(<[^>]+>)/', $hook_data['rendered-html'], -1, PREG_SPLIT_DELIM_CAPTURE);
+	if ($parts === false) {
+		return;
+	}
 
-                $pattern = '/(<[^>]+>|\[[^\]]+\])|' . preg_quote($shortname, '/') . '/i';
-                $b['text'] = preg_replace_callback($pattern, function($matches) use ($tempToken) {
-                    if (!empty($matches[1])) {
-                        return $matches[1];
-                    }
-                    return $tempToken;
-                }, $b['text']);
+	foreach ($parts as $key => $part) {
+		if ($part === '' || $part[0] === '<') {
+			continue;
+		}
+		$parts[$key] = Smilies::replaceFromArray($part, $emojis);
+	}
 
-                $b['texts'][] = $tempToken;
-                $b['icons'][] = $imgHtml;
+	$hook_data['rendered-html'] = implode('', $parts);
+}
 
-                $registered_shortnames[$normalized_local_key] = true;
-            }
-        }
-    }
+function remoteemoji_get_remote_emojis_for_author(string $author_link): array
+{
+	$empty = ['texts' => [], 'icons' => []];
 
-    if (!$isRenderingExistingPost || empty($b['item']) || empty($b['item']['author-link'])) {
-        return;
-    }
+	$url_parts = parse_url($author_link);
+	if (empty($url_parts['host']) || ($url_parts['scheme'] ?? '') !== 'https') {
+		return $empty;
+	}
 
-    $author_url = $b['item']['author-link'];
-    $url_parts = parse_url($author_url);
-    if (empty($url_parts['host']) || empty($url_parts['scheme'])) {
-        return;
-    }
+	$apiBaseUrl = 'https://' . $url_parts['host'] . (isset($url_parts['port']) ? ':' . $url_parts['port'] : '');
 
-    $instance_url = $url_parts['scheme'] . '://' . $url_parts['host'];
-    if ($instance_url === DI::baseUrl()) {
-        return;
-    }
+	if (strcasecmp($url_parts['host'], parse_url((string)DI::baseUrl(), PHP_URL_HOST)) === 0) {
+		return $empty;
+	}
 
-    $cache_key = 'remoteemoji_v3_2_' . md5($instance_url);
-    $remote_emojis = DI::cache()->get($cache_key);
+	$cacheKey = 'remoteemoji_v4:' . $apiBaseUrl;
 
-    if ($remote_emojis === null) {
-        $api_endpoint = $instance_url . '/api/v1/custom_emojis';
-        $response = Network::fetchUrl($api_endpoint);
-        if ($response) {
-            $remote_emojis = json_decode($response, true) ?: [];
-            DI::cache()->set($cache_key, $remote_emojis, 43200);
-        } else {
-            DI::cache()->set($cache_key, [], 3600);
-            return;
-        }
-    }
+	$emojis = DI::cache()->get($cacheKey);
+	if (!empty($emojis['texts']) && !DI::config()->get('system', 'ignore_cache')) {
+		return $emojis;
+	}
 
-    foreach ($remote_emojis as $emoji) {
-        if (empty($emoji['shortcode']) || empty($emoji['url'])) {
-            continue;
-        }
+	$emojis = remoteemoji_fetch_remote_emojis($apiBaseUrl);
 
-        $remote_code = $emoji['shortcode'];
+	DI::cache()->set(
+		$cacheKey,
+		$emojis,
+		empty($emojis['texts']) ? Duration::QUARTER_HOUR : Duration::HOUR
+	);
 
-        if (isset($registered_shortnames[$remote_code])) {
-            continue;
-        }
+	return $emojis;
+}
 
-        $shortname = ':' . $remote_code . ':';
+function remoteemoji_fetch_remote_emojis(string $apiBaseUrl): array
+{
+	$emojis = ['texts' => [], 'icons' => []];
 
-        if (strpos($b['text'], $shortname) !== false) {
-            $tempToken = ':::RE_REMOTE_' . md5($shortname) . ':::';
+	try {
+		$fetchResult = DI::httpClient()->get($apiBaseUrl . '/api/v1/custom_emojis');
+	} catch (\Throwable $e) {
+		return $emojis;
+	}
 
-            $display_name = htmlspecialchars($remote_code, ENT_QUOTES, 'UTF-8');
-            $img_url = htmlspecialchars($emoji['url'], ENT_QUOTES, 'UTF-8');
-            $host = htmlspecialchars($url_parts['host'], ENT_QUOTES, 'UTF-8');
+	if (!$fetchResult->isSuccess()) {
+		return $emojis;
+	}
 
-            $imgHtml = '<img class="smiley remoteemoji-remote" style="width:20px;height:20px;vertical-align:middle;object-fit:contain;border:0;" src="' . $img_url . '" alt="' . $display_name . '" title="' . $display_name . ' (' . $host . ')" />';
+	$list = json_decode($fetchResult->getBodyString(), true);
+	if (!is_array($list)) {
+		return $emojis;
+	}
 
-            $pattern = '/(<[^>]+>|\[[^\]]+\])|' . preg_quote($shortname, '/') . '/i';
-            $b['text'] = preg_replace_callback($pattern, function($matches) use ($tempToken) {
-                if (!empty($matches[1])) {
-                    return $matches[1];
-                }
-                return $tempToken;
-            }, $b['text']);
+	$host = htmlspecialchars(parse_url($apiBaseUrl, PHP_URL_HOST), ENT_QUOTES, 'UTF-8');
 
-            $b['texts'][] = $tempToken;
-            $b['icons'][] = $imgHtml;
+	foreach ($list as $emoji) {
+		if (empty($emoji['shortcode']) || empty($emoji['url'])) {
+			continue;
+		}
 
-            $registered_shortnames[$remote_code] = true;
-        }
-    }
+		$imgUrl = htmlspecialchars($emoji['static_url'] ?? $emoji['url'], ENT_QUOTES, 'UTF-8');
 
-    if (!empty($b['text'])) {
-        $b['text'] = preg_replace_callback(
-            '/(alt|title|src|href)\s*=\s*["\']([^"\']*?<img[^>]+alt=["\']([^"\']+)["\'][^>]*>[^"\']*?)["\']/i',
-            function($matches) {
-                $attribute = $matches[1];
-                $altText = $matches[3];
-                return $attribute . '="' . $altText . '"';
-            },
-            $b['text']
-        );
-    }
+		// Keine Shortcodes in alt/title, sonst greift eine spätere
+		// Smilie-Ersetzung innerhalb des eigenen Tags.
+		$display = htmlspecialchars($emoji['shortcode'], ENT_QUOTES, 'UTF-8');
+
+		$emojis['texts'][] = ':' . $emoji['shortcode'] . ':';
+		$emojis['icons'][] = '<img class="smiley remoteemoji-remote emoji" '
+			. 'style="width:20px;height:20px;vertical-align:middle;object-fit:contain;border:0;" '
+			. 'src="' . $imgUrl . '" alt="' . $display . '" title="' . $display . ' (' . $host . ')" />';
+	}
+
+	return $emojis;
+}
+
+function remoteemoji_generate_pack(): array
+{
+	$baseDir  = __DIR__ . '/icons';
+	$jsonFile = __DIR__ . '/emoji_pack.json';
+
+	if (!is_dir($baseDir)) {
+		return ['error' => 'Der Ordner /icons existiert nicht. Bitte lege diesen im Addon-Verzeichnis an.'];
+	}
+
+	$allowedExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+	$emojiPack = [];
+	$collisions = [];
+
+	$directory = new RecursiveDirectoryIterator($baseDir, FilesystemIterator::SKIP_DOTS);
+	$iterator = new RecursiveIteratorIterator($directory);
+
+	foreach ($iterator as $file) {
+		if (!$file->isFile()) {
+			continue;
+		}
+
+		$ext = strtolower($file->getExtension());
+		if (!in_array($ext, $allowedExtensions)) {
+			continue;
+		}
+
+		$relativePath = 'icons/' . ltrim(str_replace($baseDir, '', $file->getPathname()), '/\\');
+		$relativePath = str_replace('\\', '/', $relativePath);
+
+		$filenameKey = $file->getBasename('.' . $file->getExtension());
+		$jsonKey = strtolower($filenameKey);
+
+		if (isset($emojiPack[$jsonKey]) && $emojiPack[$jsonKey]['filepath'] !== $relativePath) {
+			$collisions[] = $jsonKey;
+		}
+
+		$emojiPack[$jsonKey] = [
+			'shortname' => ':' . $filenameKey . ':',
+			'filepath'  => $relativePath,
+		];
+	}
+
+	ksort($emojiPack);
+
+	if (file_put_contents($jsonFile, json_encode($emojiPack, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) === false) {
+		return ['error' => 'Datei emoji_pack.json konnte nicht geschrieben werden. Bitte Schreibrechte prüfen.'];
+	}
+
+	$message = count($emojiPack) . ' Emojis erfolgreich in die emoji_pack.json eingetragen.';
+	if ($collisions) {
+		$message .= ' Achtung, Namens-Kollisionen (nur die jeweils letzte Datei wurde übernommen): ' . implode(', ', array_unique($collisions));
+	}
+
+	return ['success' => $message];
+}
+
+function remoteemoji_addon_admin(&$o)
+{
+	$currentCount = count(remoteemoji_get_local_pack());
+
+	$statusHtml = '';
+	if (!empty($_SESSION['remoteemoji_status_success'])) {
+		$statusHtml = '<div class="alert alert-success">' . htmlspecialchars($_SESSION['remoteemoji_status_success']) . '</div>';
+		unset($_SESSION['remoteemoji_status_success']);
+	} elseif (!empty($_SESSION['remoteemoji_status_error'])) {
+		$statusHtml = '<div class="alert alert-danger">' . htmlspecialchars($_SESSION['remoteemoji_status_error']) . '</div>';
+		unset($_SESSION['remoteemoji_status_error']);
+	}
+
+	$o = '
+		<div class="addon-admin-page">
+			<h3>RemoteEmoji Hybrid Einstellungen</h3>
+			' . $statusHtml . '
+			<p>Mit diesem Addon kannst du lokale Emojis verwalten und dynamisch mit Remote-Instanzen synchronisieren.</p>
+
+			<div class="well">
+				<p>Aktuell in der <code>emoji_pack.json</code> registrierte Emojis: <strong>' . $currentCount . '</strong></p>
+				<p><strong>Anleitung:</strong> Lade neue Emoji-Dateien (.png, .jpg, .jpeg, .gif, .webp) per FTP/SSH in den Ordner <code>addon/remoteemoji/icons/</code> (Unterordner sind erlaubt). Klicke anschließend auf den Button unten, um die Index-Datei zu aktualisieren.</p>
+				<p><strong>Remote-Emojis:</strong> Shortcodes wie <code>:name:</code> aus Fremdinstanzen werden automatisch mit den Emojis der Autoren-Instanz angezeigt. Diese sind flüchtig und werden nur im Cache gehalten.</p>
+			</div>
+
+			<form action="' . DI::baseUrl() . '/admin/addons/remoteemoji" method="post">
+				<input type="submit" name="remoteemoji_rebuild" class="btn btn-primary" value="emoji_pack.json jetzt generieren / aktualisieren" />
+			</form>
+		</div>
+	';
+}
+
+function remoteemoji_addon_admin_post()
+{
+	if (!empty($_POST['remoteemoji_rebuild'])) {
+		$result = remoteemoji_generate_pack();
+		if (isset($result['success'])) {
+			$_SESSION['remoteemoji_status_success'] = $result['success'];
+		} else {
+			$_SESSION['remoteemoji_status_error'] = $result['error'];
+		}
+	}
 }
