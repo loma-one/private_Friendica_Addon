@@ -2,7 +2,7 @@
 /**
  * Name: RemoteEmoji Hybrid
  * Description: Combines a local emoji package with the dynamic integration of custom emojis via the standard API (https://instanz.tld/api/v1/custom_emojis).
- * Version: 1.9.4
+ * Version: 1.9.5
  * Author: Matthias Ebers
  */
 
@@ -11,6 +11,7 @@ use Friendica\Core\Cache\Enum\Duration;
 use Friendica\Core\Hook;
 use Friendica\Core\Protocol;
 use Friendica\DI;
+use Friendica\Util\Proxy;
 
 function remoteemoji_install()
 {
@@ -80,16 +81,30 @@ function remoteemoji_put_item_in_cache(array &$hook_data)
 	}
 
 	$emojis = remoteemoji_get_remote_emojis_for_author($hook_data['item']['author-link']);
-	if (empty($emojis['texts'])) {
+	if (empty($emojis)) {
 		return;
 	}
 
-	// Mastodon liefert Custom Emojis als <img> inkl. Shortcode in alt/title.
-	// Deshalb nur in Textknoten ersetzen, nicht innerhalb von Tags.
 	$parts = preg_split('/(<[^>]+>)/', $hook_data['rendered-html'], -1, PREG_SPLIT_DELIM_CAPTURE);
 	if ($parts === false) {
 		return;
 	}
+
+	$textOnly = strip_tags($hook_data['rendered-html']);
+	$used = [];
+	foreach ($emojis as $shortcode => $url) {
+		if (str_contains($textOnly, ':' . $shortcode . ':')) {
+			$used[$shortcode] = $url;
+		}
+	}
+
+	if (empty($used)) {
+		return;
+	}
+
+	$uriId = (int)($hook_data['item']['uri-id'] ?? 0);
+
+	$emojis = remoteemoji_build_smilies($used, $uriId);
 
 	foreach ($parts as $key => $part) {
 		if ($part === '' || $part[0] === '<') {
@@ -101,25 +116,46 @@ function remoteemoji_put_item_in_cache(array &$hook_data)
 	$hook_data['rendered-html'] = implode('', $parts);
 }
 
+function remoteemoji_build_smilies(array $emojiMap, int $uriId): array
+{
+	$smilies = ['texts' => [], 'icons' => []];
+
+	foreach ($emojiMap as $shortcode => $url) {
+		$display = htmlspecialchars($shortcode, ENT_QUOTES, 'UTF-8');
+
+		$icon = '<img class="smiley remoteemoji-remote emoji" '
+			. 'style="width:20px;height:20px;vertical-align:middle;object-fit:contain;border:0;" '
+			. 'src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" '
+			. 'alt="' . $display . '" title="' . $display . '" />';
+
+		if ($uriId > 0 && !Proxy::isLocalImage($url)) {
+			$icon = Proxy::proxifyHtml($icon, $uriId);
+		}
+
+		$smilies['texts'][] = ':' . $shortcode . ':';
+		$smilies['icons'][] = $icon;
+	}
+
+	return $smilies;
+}
+
 function remoteemoji_get_remote_emojis_for_author(string $author_link): array
 {
-	$empty = ['texts' => [], 'icons' => []];
-
 	$url_parts = parse_url($author_link);
 	if (empty($url_parts['host']) || ($url_parts['scheme'] ?? '') !== 'https') {
-		return $empty;
+		return [];
 	}
 
 	$apiBaseUrl = 'https://' . $url_parts['host'] . (isset($url_parts['port']) ? ':' . $url_parts['port'] : '');
 
 	if (strcasecmp($url_parts['host'], parse_url((string)DI::baseUrl(), PHP_URL_HOST)) === 0) {
-		return $empty;
+		return [];
 	}
 
-	$cacheKey = 'remoteemoji_v4:' . $apiBaseUrl;
+	$cacheKey = 'remoteemoji_v5:' . $apiBaseUrl;
 
 	$emojis = DI::cache()->get($cacheKey);
-	if (!empty($emojis['texts']) && !DI::config()->get('system', 'ignore_cache')) {
+	if (!empty($emojis) && !DI::config()->get('system', 'ignore_cache')) {
 		return $emojis;
 	}
 
@@ -128,7 +164,7 @@ function remoteemoji_get_remote_emojis_for_author(string $author_link): array
 	DI::cache()->set(
 		$cacheKey,
 		$emojis,
-		empty($emojis['texts']) ? Duration::QUARTER_HOUR : Duration::HOUR
+		empty($emojis) ? Duration::QUARTER_HOUR : Duration::HOUR
 	);
 
 	return $emojis;
@@ -136,7 +172,7 @@ function remoteemoji_get_remote_emojis_for_author(string $author_link): array
 
 function remoteemoji_fetch_remote_emojis(string $apiBaseUrl): array
 {
-	$emojis = ['texts' => [], 'icons' => []];
+	$emojis = [];
 
 	try {
 		$fetchResult = DI::httpClient()->get($apiBaseUrl . '/api/v1/custom_emojis');
@@ -153,23 +189,12 @@ function remoteemoji_fetch_remote_emojis(string $apiBaseUrl): array
 		return $emojis;
 	}
 
-	$host = htmlspecialchars(parse_url($apiBaseUrl, PHP_URL_HOST), ENT_QUOTES, 'UTF-8');
-
 	foreach ($list as $emoji) {
 		if (empty($emoji['shortcode']) || empty($emoji['url'])) {
 			continue;
 		}
 
-		$imgUrl = htmlspecialchars($emoji['static_url'] ?? $emoji['url'], ENT_QUOTES, 'UTF-8');
-
-		// Keine Shortcodes in alt/title, sonst greift eine spätere
-		// Smilie-Ersetzung innerhalb des eigenen Tags.
-		$display = htmlspecialchars($emoji['shortcode'], ENT_QUOTES, 'UTF-8');
-
-		$emojis['texts'][] = ':' . $emoji['shortcode'] . ':';
-		$emojis['icons'][] = '<img class="smiley remoteemoji-remote emoji" '
-			. 'style="width:20px;height:20px;vertical-align:middle;object-fit:contain;border:0;" '
-			. 'src="' . $imgUrl . '" alt="' . $display . '" title="' . $display . ' (' . $host . ')" />';
+		$emojis[$emoji['shortcode']] = $emoji['static_url'] ?? $emoji['url'];
 	}
 
 	return $emojis;
@@ -253,7 +278,7 @@ function remoteemoji_addon_admin(&$o)
 			<div class="well">
 				<p>Aktuell in der <code>emoji_pack.json</code> registrierte Emojis: <strong>' . $currentCount . '</strong></p>
 				<p><strong>Anleitung:</strong> Lade neue Emoji-Dateien (.png, .jpg, .jpeg, .gif, .webp) per FTP/SSH in den Ordner <code>addon/remoteemoji/icons/</code> (Unterordner sind erlaubt). Klicke anschließend auf den Button unten, um die Index-Datei zu aktualisieren.</p>
-				<p><strong>Remote-Emojis:</strong> Shortcodes wie <code>:name:</code> aus Fremdinstanzen werden automatisch mit den Emojis der Autoren-Instanz angezeigt. Diese sind flüchtig und werden nur im Cache gehalten.</p>
+				<p><strong>Remote-Emojis:</strong> Shortcodes wie <code>:name:</code> aus Fremdinstanzen werden automatisch mit den Emojis der Autoren-Instanz angezeigt. Diese sind flüchtig und werden nur im Cache gehalten. Die Bilder laufen über den Picture Proxy, die IP-Adressen der Leser bleiben verborgen.</p>
 			</div>
 
 			<form action="' . DI::baseUrl() . '/admin/addons/remoteemoji" method="post">
