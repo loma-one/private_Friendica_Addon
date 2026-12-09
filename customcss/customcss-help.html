@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom CSS – Help</title>
+</head>
+<body>
+
+<h1>Custom CSS</h1>
+
+<p>This addon injects your own CSS into every page. It only affects your own
+account. Other users and visitors do not see it.</p>
+
+<p>Enable it under <em>Settings → Addons → Custom CSS</em>, enter your rules in
+the text field and save. Changes apply immediately, there is no caching.</p>
+
+<h2>How CSS works</h2>
+
+<p>A rule consists of a selector and one or more declarations:</p>
+
+<pre>
+body a {
+	color: red;
+}
+</pre>
+
+<p>This makes all links red. Comments are written between <code>/*</code> and
+<code>*/</code>. Colors can be given as names (<code>red</code>), hex values
+(<code>#ff0055</code>) or with <code>rgb()</code> and <code>hsl()</code>.</p>
+
+<h2>Why a rule may not apply</h2>
+
+<p>Friendica loads its stylesheet first, your CSS afterwards. Rules with the
+same selector strength win because they come later. If a rule does not work,
+use the exact selector from the list below. If it still does not work, add
+<code>!important</code>. Use it sparingly, it makes later corrections harder.</p>
+
+<h2>Selectors</h2>
+
+<p>The selectors for the most common elements (frio theme):</p>
+
+<ul>
+	<li>Page background: <code>body</code></li>
+	<li>Links: <code>body a</code>, hover: <code>body a:hover</code></li>
+	<li>Top navigation bar: <code>#topbar-first</code></li>
+	<li>Icons in the navigation bar: <code>#topbar-first .nav &gt; li &gt; a</code></li>
+	<li>Primary buttons: <code>.btn.btn-primary</code></li>
+	<li>Posts: <code>.wall-item-container</code></li>
+	<li>Post text: <code>.wall-item-body</code></li>
+	<li>Author name: <code>.wall-item-info</code></li>
+	<li>Timestamp: <code>.wall-item-ago</code></li>
+	<li>Action bar: <code>.wall-item-actions</code></li>
+	<li>Avatars (rounding): <code>:root { --main-image-border-radius: 50%; }</code></li>
+	<li>Images in posts: <code>.wall-item-body img</code></li>
+	<li>Composer: <code>#profile-jot-text</code></li>
+	<li>Quotes: <code>blockquote</code></li>
+	<li>Code: <code>code</code>, <code>pre</code></li>
+	<li>Notifications popup: <code>#nav-notifications-menu</code></li>
+	<li>Unread notifications: <code>#nav-notifications-menu a.notifications-unread</code></li>
+	<li>Sidebar widgets: <code>.widget</code></li>
+	<li>Tab bar: <code>.tabs</code></li>
+	<li>Font: <code>body { font-family: …; }</code></li>
+	<li>Font size: <code>body { font-size: …; }</code></li>
+</ul>
+
+<p>Note that the link and navigation colors are not available as CSS
+variables. Overriding something like <code>--link-color</code> does nothing.
+Use the selectors above instead.</p>
+
+<h2>Examples</h2>
+
+<p>Larger text and more spacing for posts:</p>
+
+<pre>
+.wall-item-body {
+	font-size: 16px;
+	line-height: 1.55;
+}
+.wall-item-container {
+	margin-bottom: 14px;
+}
+</pre>
+
+<p>Own link color:</p>
+
+<pre>
+body a {
+	color: #d95f02;
+}
+body a:hover {
+	color: #a34a00;
+	text-decoration: underline;
+}
+</pre>
+
+<p>Round avatars:</p>
+
+<pre>
+:root {
+	--main-image-border-radius: 50%;
+}
+</pre>
+
+<p>Larger composer field:</p>
+
+<pre>
+#profile-jot-text {
+	min-height: 140px;
+	font-size: 15px;
+}
+</pre>
+
+<p>Emphasize quotes:</p>
+
+<pre>
+blockquote {
+	border-left: 4px solid #2f6fdb;
+	background: rgba(0,0,0,0.04);
+	padding: 8px 12px;
+}
+</pre>
+
+<p>Compact layout:</p>
+
+<pre>
+.wall-item-container {
+	padding: 6px;
+}
+.wall-item-body {
+	font-size: 14px;
+}
+</pre>
+
+<h2>Dark mode</h2>
+
+<p>Friendica's dark schemes set the CSS property <code>color-scheme: dark</code>,
+so form fields and scrollbars adapt automatically. Your CSS applies on top of
+the selected scheme.</p>
+
+<p>Rules that should only apply when the device is set to dark can be wrapped
+in a media query:</p>
+
+<pre>
+@media (prefers-color-scheme: dark) {
+	body a {
+		color: #7fb4ff;
+	}
+}
+</pre>
+
+<p>This reacts to the device setting, not to the scheme selected in Friendica.</p>
+
+<h2>Problems</h2>
+
+<ul>
+	<li>Nothing applies: check that "Enable my custom CSS" is checked and the settings are saved.</li>
+	<li>Only some rules apply: usually a missing <code>}</code> or semicolon. Everything after the broken rule is affected.</li>
+	<li>Font names with spaces need quotes: <code>font-family: "Open Sans", sans-serif;</code></li>
+	<li>The sequence <code>&lt;/style&gt;</code> and <code>@import</code> rules are removed for security reasons.</li>
+</ul>
+
+</body>
+</html>
