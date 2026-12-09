@@ -1,0 +1,273 @@
+/* ============================================================
+   CUSTOM CSS: "Party-Modus" für frio — buntes & verrücktes
+   Beispiel für das customcss-Addon. frio-kompatibel
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1) Psychedelischer Seitenhintergrund (langsam animiert)
+      Überschreibt die eingebakte body-Hintergrundfarbe/-bild
+      aus dem Scheme (gleiche Spezifität, später geladen).
+   ------------------------------------------------------------ */
+@keyframes customcss-rainbow-bg {
+	0%   { background: #ff0055; }
+	17%  { background: #ff8a00; }
+	33%  { background: #ffee00; }
+	50%  { background: #00c853; }
+	67%  { background: #00b0ff; }
+	83%  { background: #aa00ff; }
+	100% { background: #ff0055; }
+}
+
+body {
+	background: #ff0055 !important;
+	background-image: none !important;
+	animation: customcss-rainbow-bg 30s linear infinite;
+}
+
+/* Beitragskarten halbtransparent, damit der Regenbogen durchscheint
+   (frios Opacity-Regel wird per !important überstimmt) */
+.panel,
+.toplevel_item,
+.wall-item-container {
+	background: rgba(255, 255, 255, 0.85) !important;
+	backdrop-filter: blur(2px);
+}
+
+/* ------------------------------------------------------------
+   2) Regenbogen-Verlauf für alle Links
+      frio setzt die Linkfarbe via "body a { color: … }" —
+      wir antworten mit gleicher Spezifität + Textclip-Verlauf.
+   ------------------------------------------------------------ */
+@keyframes customcss-gradient-slide {
+	0%   { background-position: 0% 50%; }
+	100% { background-position: 400% 50%; }
+}
+
+body a,
+body a:visited,
+body a:hover,
+body a:focus {
+	background: linear-gradient(90deg, #ff0055, #ff8a00, #ffee00, #00c853, #00b0ff, #aa00ff);
+	background-size: 400% 100%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent !important;
+	font-weight: bold;
+	text-decoration: none !important;
+	animation: customcss-gradient-slide 6s linear infinite;
+}
+
+/* ------------------------------------------------------------
+   3) Beitragskarten: Neonränder + Hüpfer beim Hover
+   ------------------------------------------------------------ */
+.wall-item-container,
+.toplevel_item {
+	border: 3px solid transparent;
+	border-radius: 20px;
+	border-image: linear-gradient(45deg, #ff0055, #ffee00, #00b0ff, #ff0055) 1;
+	box-shadow: 0 0 12px rgba(255, 0, 85, 0.5),
+	            0 0 24px rgba(0, 176, 255, 0.35);
+	transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+@media (hover: hover) {
+	.wall-item-container:hover {
+		transform: rotate(-0.7deg) scale(1.02);
+		box-shadow: 0 0 20px rgba(170, 0, 255, 0.6),
+		            0 0 40px rgba(255, 238, 0, 0.4);
+	}
+}
+
+/* ------------------------------------------------------------
+   4) Avatare: rotierende Profilbilder
+      (frio macht Avatare rund über --main-image-border-radius)
+   ------------------------------------------------------------ */
+@keyframes customcss-spin {
+	100% { transform: rotate(360deg); }
+}
+
+:root {
+	--main-image-border-radius: 50%;
+}
+
+.avatar,
+.contact-photo,
+nav .avatar {
+	animation: customcss-spin 8s linear infinite;
+}
+
+.dropdown-menu .contact-photo {
+	animation-duration: 15s;
+}
+
+/* ------------------------------------------------------------
+   5) Disco-Überschriften
+   ------------------------------------------------------------ */
+h1, h2, h3, h4, h5 {
+	font-family: "Comic Sans MS", "Segoe Script", cursive;
+	letter-spacing: 1px;
+	color: #aa00ff;
+	text-shadow: 2px 2px 0 #ffee00, -2px -2px 0 #00b0ff;
+}
+
+@keyframes customcss-wiggle {
+	0%, 100% { transform: rotate(-1.5deg); }
+	50%      { transform: rotate(1.5deg); }
+}
+
+h1, h2 {
+	animation: customcss-wiggle 3s ease-in-out infinite;
+	display: inline-block;
+}
+
+/* ------------------------------------------------------------
+   6) Buttons: grelle Verläufe mit Neon-Glow
+      frio stylet ".btn.btn-primary" — gleiche Klasse, spätere
+      Ladung + !important schlägt das eingebackene $nav_bg.
+   ------------------------------------------------------------ */
+.btn.btn-primary {
+	background: linear-gradient(135deg, #ff0055, #aa00ff) !important;
+	border: 2px solid #ffee00;
+	border-radius: 999px;
+	box-shadow: 0 0 10px rgba(170, 0, 255, 0.8);
+	color: #fff !important;
+	text-transform: uppercase;
+	letter-spacing: 1px;
+}
+
+@media (hover: hover) {
+	.btn.btn-primary:hover,
+	.btn.btn-primary:focus {
+		background: linear-gradient(135deg, #00b0ff, #00c853) !important;
+		box-shadow: 0 0 20px rgba(0, 200, 83, 0.9);
+		transform: scale(1.08) rotate(2deg);
+	}
+}
+
+/* ------------------------------------------------------------
+   7) Zitate & Code: Konfetti bzw. Matrix
+   ------------------------------------------------------------ */
+blockquote {
+	border: 3px dashed #ff8a00;
+	background: repeating-linear-gradient(
+		45deg,
+		#fff9c4, #fff9c4 10px,
+		#ffe082 10px, #ffe082 20px
+	) !important;
+	color: #d50000;
+	font-style: italic;
+}
+
+pre,
+code {
+	background: repeating-linear-gradient(
+		90deg,
+		#1a0033, #1a0033 8px,
+		#2d0052 8px, #2d0052 16px
+	) !important;
+	color: #00ff9d;
+	border: 1px solid #00ff9d;
+	border-radius: 10px;
+}
+
+/* ------------------------------------------------------------
+   8) Editor: "Röhre" mit wanderndem Neonrand
+   ------------------------------------------------------------ */
+@keyframes customcss-neon-border {
+	0%   { box-shadow: 0 0 8px #ff0055, 0 0 16px #ff0055; }
+	33%  { box-shadow: 0 0 8px #00c853, 0 0 16px #00c853; }
+	66%  { box-shadow: 0 0 8px #00b0ff, 0 0 16px #00b0ff; }
+	100% { box-shadow: 0 0 8px #ff0055, 0 0 16px #ff0055; }
+}
+
+#profile-jot-text,
+#jot-text {
+	border-radius: 15px;
+	border: 3px solid transparent;
+	animation: customcss-neon-border 4s linear infinite;
+	background: rgba(255, 255, 255, 0.92);
+}
+
+/* ------------------------------------------------------------
+   9) Navigationsleiste: Kirmes-Glocke + Neonschlange
+      Überschreibt das eingebackene $nav_bg aus dem Scheme.
+   ------------------------------------------------------------ */
+#topbar-first,
+nav.navbar {
+	background: linear-gradient(90deg, #1b0033, #2d0052, #1b0033) !important;
+	background-size: 200% 100%;
+}
+
+#topbar-first .nav > li > a,
+#topbar-first .nav > li > button,
+#topbar-first .topbar-nav .nav-segment > a,
+#topbar-first .form-control {
+	color: #00ff9d;
+}
+
+@keyframes customcss-blink {
+	0%, 100% { color: #ff0055; text-shadow: 0 0 10px #ff0055; }
+	50%      { color: #ffee00; text-shadow: 0 0 20px #ffee00; }
+}
+
+.nav-notification {
+	animation: customcss-blink 1s ease-in-out infinite;
+}
+
+#nav-notifications-menu {
+	background: #1b0033 !important;
+	border: 3px solid #ffee00;
+	border-radius: 15px;
+}
+
+/* ------------------------------------------------------------
+   10) Bilder: Chaos-Kanten
+   ------------------------------------------------------------ */
+.wall-item-body img,
+figure.img-allocated-height canvas,
+figure.img-allocated-height img {
+	border-radius: 4px 18px 6px 20px;
+	border: 2px solid #00b0ff;
+	transform: rotate(-1deg);
+}
+
+/* ------------------------------------------------------------
+   11) Scrollbar als Zebra
+   ------------------------------------------------------------ */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: #ff0055 #ffee00;
+}
+
+*::-webkit-scrollbar {
+	width: 12px;
+}
+
+*::-webkit-scrollbar-track {
+	background: repeating-linear-gradient(90deg, #ffee00, #ffee00 6px, #ff8a00 6px, #ff8a00 12px);
+}
+
+*::-webkit-scrollbar-thumb {
+	background: #ff0055;
+	border-radius: 6px;
+	border: 2px solid #aa00ff;
+}
+
+/* ------------------------------------------------------------
+   12) Mobile: Party ja, aber moderater
+   ------------------------------------------------------------ */
+@media (max-width: 768px) {
+	h1, h2 {
+		animation: none;
+	}
+
+	.avatar,
+	.contact-photo,
+	nav .avatar {
+		animation-duration: 20s;
+	}
+
+	.wall-item-container:hover {
+		transform: none;
+	}
+}
