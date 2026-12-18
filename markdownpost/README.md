@@ -11,10 +11,15 @@ copy replaces the BBCode body in the edit form. The core is not modified.
 
 ## Requirements
 
-- Markdown addon installed and enabled, "Enable Markdown parsing" active.
+- The Friendica addon "markdown" must be installed and activated, otherwise
+  this addon cannot be used: "markdownpost" only stores copies of posts that
+  are written in Markdown, and the conversion to BBCode is done by "markdown".
+- "Enable Markdown parsing" must be active in the Markdown addon settings of
+  the user account.
 - After updating the addon file, deactivate and reactivate the addon.
 
 ## Uninstalling
 
 Deactivating and uninstalling the addon removes the `markdownpost` table with
 all stored Markdown copies. The posts themselves are not affected.
+
