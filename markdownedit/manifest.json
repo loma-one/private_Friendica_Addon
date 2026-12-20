@@ -1,0 +1,11 @@
+{
+    "name": "markdownedit",
+    "description": "PoC. Keeps a Markdown copy of posts created with the Markdown addon, so they can be edited in Markdown again. Requires the Markdown addon.",
+    "status": "stable",
+    "version": "0.1",
+    "friendicaVersion": ["2026.11, 2026.08"],
+    "license": "AGPL-3.0-or-later",
+    "tags": ["markdown, bbcode, edit"],
+    "screenshot": "",
+    "website": ""
+}
