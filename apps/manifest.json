@@ -1,0 +1,11 @@
+{
+    "name": "Sitebar für Friendica",
+    "description": "Das Friendica Apps Add-on ermöglicht es Nutzern, Links zu verschiedenen Apps und Diensten auf der rechten Seite anzuzeigen. Jeder Link kann mit einer Beschriftung und einem Symbol individuell gestaltet werden. Nutzer können außerdem festlegen, ob ein Link in einem neuen Tab oder Fenster geöffnet werden soll.",
+    "status": "stable",
+    "version": "2.2.1",
+    "friendicaVersion": ["2026.11", "2026.08"],
+    "license": "MIT License",
+    "tags": ["theme", "UX", "UI"],
+    "screenshot": "",
+    "website": ""
+}
