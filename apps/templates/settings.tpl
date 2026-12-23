@@ -82,15 +82,18 @@
             <div class="col-xs-12 col-sm-5" style="margin-bottom: 5px;">
                 <input type="url" id="apps_link_url_${nextIndex}" name="apps_link_url_${nextIndex}" value="" placeholder="https://..." class="form-control" />
             </div>
+
             <div class="col-xs-12 col-sm-4" style="margin-bottom: 5px;">
                 <input type="text" id="apps_link_label_${nextIndex}" name="apps_link_label_${nextIndex}" value="" placeholder="Label" class="form-control" />
             </div>
+
             <div class="col-xs-6 col-sm-2 text-center" style="padding-top: 7px;">
                 <label class="checkbox-inline" for="apps_link_new_tab_${nextIndex}">
                     <input type="checkbox" name="apps_link_new_tab_${nextIndex}" id="apps_link_new_tab_${nextIndex}" />
                     <span class="visible-xs-inline">New Tab</span>
                 </label>
             </div>
+
             <div class="col-xs-6 col-sm-1 text-right">
                 <button type="button" class="btn btn-danger btn-sm btn-delete-row" onclick="clearAppRow(${nextIndex})" title="Eintrag leeren">
                     <i class="ri-delete-bin-line"></i> <span class="visible-xs-inline">Löschen</span>
@@ -105,6 +108,7 @@
         }
     }
 
+    // Prüfen beim Laden, ob schon 10 Links vorhanden sind
     document.addEventListener("DOMContentLoaded", function() {
         var container = document.getElementById('apps-links-container');
         if (container && container.getElementsByClassName('app-link-row').length >= 10) {
