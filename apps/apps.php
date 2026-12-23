@@ -2,7 +2,7 @@
 /**
  * Name: Apps
  * Description: Zeigt eine anpassbare Sidebar mit App-Links auf der rechten oder linken Seite an. Dynamische Eingabefelder (1 bis max. 10). SPA-kompatibel.
- * Version: 2.2
+ * Version: 2.2.1
  * Author: Matthias Ebers <https://loma.ml/profile/feb>
  */
 
@@ -13,6 +13,7 @@ use Friendica\DI;
 function apps_install()
 {
     Hook::register('page_end', __FILE__, 'apps_render');
+    Hook::register('head', __FILE__, 'apps_head');
     Hook::register('addon_settings', __FILE__, 'apps_settings');
     Hook::register('addon_settings_post', __FILE__, 'apps_save_links');
 }
@@ -20,6 +21,7 @@ function apps_install()
 function apps_uninstall()
 {
     Hook::unregister('page_end', __FILE__, 'apps_render');
+    Hook::unregister('head', __FILE__, 'apps_head');
     Hook::unregister('addon_settings', __FILE__, 'apps_settings');
     Hook::unregister('addon_settings_post', __FILE__, 'apps_save_links');
 }
@@ -99,6 +101,19 @@ function apps_save_links()
     DI::pConfig()->set($userId, 'apps', 'links', json_encode($links));
 }
 
+function apps_head(string &$b)
+{
+    if (!DI::userSession()->getLocalUserId()) {
+        return;
+    }
+
+    $cssPath = DI::baseUrl() . '/addon/apps/styles.css';
+    $jsPath = DI::baseUrl() . '/addon/apps/app.js';
+
+    $b .= '<link rel="stylesheet" href="' . $cssPath . '">';
+    $b .= '<script src="' . $jsPath . '" defer></script>';
+}
+
 function apps_render(string &$b)
 {
     if (!DI::userSession()->getLocalUserId()) {
@@ -138,11 +153,5 @@ function apps_render(string &$b)
     }
     $html .= '</div>';
 
-    $cssPath = DI::baseUrl() . '/addon/apps/styles.css';
-    $jsPath = DI::baseUrl() . '/addon/apps/app.js';
-
-    $assets = '<link rel="stylesheet" href="' . $cssPath . '">';
-    $assets .= '<script src="' . $jsPath . '"></script>';
-
-    $b .= $html . $assets;
+    $b .= $html;
 }
