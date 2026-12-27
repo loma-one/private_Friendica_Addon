@@ -1,0 +1,54 @@
+# ADDON newsview
+# Copyright (C) 
+# This file is distributed under the same license as the Friendica newsview addon package.
+# 
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 12:04+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: newsview.php:55
+msgid "This page is only available to logged-in users."
+msgstr ""
+
+#: newsview.php:166 newsview.php:185 newsview.php:194
+msgid "News"
+msgstr ""
+
+#: newsview.php:167
+msgid "All contents and images on this page are subject to the rights of their respective rights holders. The respective users are responsible for the content."
+msgstr ""
+
+#: newsview.php:187
+msgid "Newspaper-style view of the server-wide news stream"
+msgstr ""
+
+#: newsview.php:196
+msgid "Open the news view"
+msgstr ""
+
+#: newsview.php:220
+msgid "Save Settings"
+msgstr ""
+
+#: newsview.php:221
+msgid "Allow external (not logged-in) viewers to open /newsview (public news stream)"
+msgstr ""
+
+#: newsview.php:222
+msgid "Handles"
+msgstr ""
+
+#: newsview.php:222
+msgid "One Fediverse handle per line, e.g. @ORF_News@orfodon.org. Only these accounts are shown in the news view; empty = no restriction."
+msgstr ""
