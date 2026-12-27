@@ -1,0 +1,149 @@
+/* Newsview – slim addition on top of Bootstrap 3 (frio already ships BS3) */
+
+/* Full application frame width: this stylesheet is only loaded on /newsview */
+.container > .row > aside {
+	display: none;
+}
+
+#content {
+	width: 100%;
+}
+
+/* Centered on the full-width canvas, limited max width */
+.newsview {
+	width: 100%;
+	max-width: 1270px;
+	margin: 0 auto;
+	padding: 0 15px 2rem;
+}
+
+.newsview .page-header {
+	margin-top: 0;
+}
+
+.newsview-legal {
+	margin-bottom: 0;
+}
+
+/* Hero uses the same card look, just larger */
+.newsview-hero {
+	margin-bottom: 1.5rem;
+}
+
+.newsview-hero .newsview-avatar {
+	width: 48px;
+	height: 48px;
+}
+
+.newsview-hero-body {
+	font-size: 1.4rem;
+	-webkit-line-clamp: 10;
+}
+
+/* Equal-height cards in a row */
+.newsview .row {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.newsview .row > [class*="col-"] {
+	display: flex;
+	flex-direction: column;
+}
+
+.newsview-card {
+	overflow: hidden;
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+}
+
+.newsview-card .panel-body {
+	flex: 1 1 auto;
+}
+
+/* Card header: avatar + author, like a social post */
+.newsview-card-author {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+.newsview-avatar {
+	width: 32px;
+	height: 32px;
+}
+
+.newsview-author-name {
+	font-weight: bold;
+}
+
+/* Card body: rendered post HTML, clamped to a few lines */
+.newsview-card-body {
+	display: -webkit-box;
+	-webkit-line-clamp: 6;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	margin-bottom: 8px;
+	overflow-wrap: break-word;
+}
+
+/* Card image below the text, full width */
+.newsview-card-img {
+	width: 100%;
+	height: auto;
+	max-height: 320px;
+	object-fit: cover;
+}
+
+.newsview-card-meta {
+	text-align: right;
+	font-size: 12px;
+}
+
+/* BS3 gives .panel-footer a border-top — not wanted in the news cards */
+.newsview .panel-footer {
+	border-top: none;
+}
+
+/* Link preview box ("card" of the linked article) */
+.newsview-link-preview {
+	display: block;
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	border-radius: 6px;
+	overflow: hidden;
+	margin-top: 8px;
+	color: inherit;
+	text-decoration: none;
+}
+
+/* Cards only (hero sits outside .row): pull the preview up, hero keeps the normal gap */
+.newsview .row .newsview-link-preview {
+	margin-top: -15px;
+}
+
+.newsview-link-preview-img {
+	display: block;
+	width: 100%;
+	max-height: 160px;
+	object-fit: cover;
+}
+
+.newsview-link-preview-body {
+	display: block;
+	padding: 6px 8px;
+}
+
+.newsview-link-preview-title {
+	display: block;
+}
+
+.newsview-link-preview-desc {
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	font-size: 1.3rem;
+	opacity: 0.8;
+}
