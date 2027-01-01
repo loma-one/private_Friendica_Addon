@@ -2,8 +2,11 @@
 /**
  * Name: adlabel
  * Description: User-side labeling of commercial posts ("advertisement") at the beginning of a post.
- * Version: 1.0
+ * Version: 1.1
  * Author: Matthias Ebers <https://loma.ml/profile/feb>
+ *
+ * Copyright (C) 2027, Matthias Ebers
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
 use Friendica\Core\Hook;
@@ -75,7 +78,7 @@ function adlabel_post_hook(array &$b)
 	}
 
 	if (!empty($b['body'])) {
-		$b['body'] = AD_MARKER . $label . "\n\n" . ltrim($b['body']);
+		$b['body'] = AD_MARKER . $label . "\n\n[hr]\n" . ltrim($b['body']);
 	}
 }
 
